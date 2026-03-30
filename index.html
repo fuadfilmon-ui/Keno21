@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WINZA V90 - PROFESSIONAL KENO</title>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --gold: #ffcc00; --dark-gold: #b8860b; --bg: #050505;
+            --card: #121212; --danger: #ff3333; --success: #00e676;
+            --text: #ffffff; --dim: #888;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; }
+        body { background-color: var(--bg); color: var(--text); margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; overflow-x: hidden; }
+
+        /* NEWS TICKER */
+        .news-ticker {
+            background: var(--dark-gold); color: #000; padding: 12px 0;
+            white-space: nowrap; overflow: hidden; font-weight: 900; font-size: 14px;
+            border-bottom: 2px solid #000; position: fixed; top: 0; width: 100%; z-index: 2000;
+        }
+        .ticker-wrap { display: inline-block; animation: ticker 35s linear infinite; }
+        @keyframes ticker { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
+
+        /* AUTH UI */
+        .auth-container { min-height: 100vh; padding: 80px 20px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .hero-logo { font-size: 80px; font-weight: 900; color: var(--gold); margin-bottom: 10px; text-shadow: 0 0 30px rgba(255,204,0,0.5); }
+        .auth-card { background: var(--card); width: 100%; max-width: 420px; border-radius: 35px; padding: 35px; border: 1px solid #222; box-shadow: 0 30px 60px rgba(0,0,0,0.8); }
+        .auth-tabs { display: flex; gap: 10px; margin-bottom: 25px; background: #000; padding: 5px; border-radius: 20px; }
+        .auth-tabs button { flex: 1; padding: 15px; border: none; border-radius: 15px; background: transparent; color: var(--dim); font-weight: 900; cursor: pointer; }
+        .auth-tabs button.active { background: var(--gold); color: #000; }
+        .input-box { width: 100%; padding: 18px; background: #000; border: 2px solid #1a1a1a; border-radius: 20px; color: #fff; font-size: 18px; margin-bottom: 15px; text-align: center; }
+        .btn-action { width: 100%; padding: 22px; background: linear-gradient(to right, var(--gold), var(--dark-gold)); border: none; border-radius: 25px; font-size: 20px; font-weight: 900; color: #000; cursor: pointer; }
+
+        /* GAME UI */
+        #app-shell { display: none; padding-top: 60px; padding-bottom: 100px; }
+        .header { background: #000; padding: 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--gold); }
+        .draw-box { background: radial-gradient(circle, #1a1a1a, #000); margin: 15px; border-radius: 30px; padding: 40px 20px; text-align: center; border: 1px solid #222; }
+        #main-num { font-size: 100px; font-weight: 900; color: var(--gold); margin: 0; }
+        .grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; padding: 15px; background: #0a0a0a; margin: 0 10px; border-radius: 20px; }
+        .cell { aspect-ratio: 1; background: #151515; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #444; font-size: 16px; cursor: pointer; border-bottom: 3px solid #000; }
+        .cell.selected { background: var(--gold); color: #000; transform: translateY(2px); border-bottom: 0; }
+        .cell.hit { background: var(--success); color: #fff; animation: flash 0.5s infinite alternate; }
+        @keyframes flash { from { opacity: 1; } to { opacity: 0.5; } }
+
+        /* FOOTER NAV */
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: #080808; display: flex; justify-content: space-around; padding: 15px 0; border-top: 1px solid #1a1a1a; }
+        .nav-link { color: #555; text-align: center; font-size: 10px; text-decoration: none; font-weight: bold; }
+        .nav-link i { font-size: 22px; display: block; margin-bottom: 4px; }
+        .nav-link.active { color: var(--gold); }
+
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 5000; display: none; padding: 20px; }
+        .modal-body { background: var(--card); border-radius: 30px; padding: 30px; border: 2px solid var(--gold); margin-top: 60px; text-align: center; }
+    </style>
+</head>
+<body ondblclick="checkAdmin()">
+
+    <div class="news-ticker">
+        <div class="ticker-wrap">
+            🎯 የዊንዛ አዲስ ህግ፡ 5 ቁጥር መርጠው 5ቱም ከገጠሙ 100 እጥፍ! 4ቱ ከገጠሙ 2 እጥፍ! --- 3 ቁጥር መርጠው 3ቱም ከገጠሙ 20 እጥፍ! 2ቱ ከገጠሙ 1 እጥፍ ዋናው ይመለሳል! --- 2 ቁጥር መርጠው ሁለቱም ከገጠሙ 5 እጥፍ ያሸንፋሉ! --- ዊንዛ ምርጡ የኬኖ አማራጭ!
+        </div>
+    </div>
+
+    <div id="auth-page" class="auth-container">
+        <h1 class="hero-logo">WINZA</h1>
+        <div class="auth-card">
+            <div class="auth-tabs">
+                <button id="t-login" class="active" onclick="toggleAuth('login')">LOGIN</button>
+                <button id="t-reg" onclick="toggleAuth('reg')">REGISTER</button>
+            </div>
+            <div id="auth-fields">
+                <input id="u-phone" type="number" class="input-box" placeholder="ስልክ ቁጥር">
+                <input id="u-pass" type="password" class="input-box" placeholder="ፓስወርድ">
+                <button id="auth-btn" class="btn-action" onclick="handleAuth()">LOGIN</button>
+            </div>
+            <p id="auth-msg" style="color:var(--danger); font-size:12px; margin-top:15px; text-align:center;"></p>
+        </div>
+    </div>
+
+    <div id="app-shell">
+        <div class="header">
+            <div><small style="color:#555">ID:</small> <b id="disp-id">--</b></div>
+            <div style="text-align:right;"><small style="color:#555">BALANCE</small><br><span style="font-size:24px; font-weight:900;" id="disp-bal">0.00</span></div>
+        </div>
+
+        <div class="draw-box">
+            <h1 id="main-num">READY</h1>
+            <div id="history" style="display:flex; flex-wrap:wrap; justify-content:center; gap:5px; margin-top:15px;"></div>
+        </div>
+
+        <div class="grid" id="keno-grid"></div>
+
+        <div style="padding:20px;">
+            <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+                <small style="color:var(--gold)">BET AMOUNT</small>
+                <small id="mode-text" style="color:#555">SELECT 2, 3 OR 5</small>
+            </div>
+            <input id="bet-amt" type="number" class="input-box" value="30" style="margin-bottom:10px;">
+            <button id="play-btn" class="btn-action" onclick="startDraw()">🎰 START DRAW</button>
+        </div>
+    </div>
+
+    <div class="bottom-nav" id="main-nav" style="display:none;">
+        <a href="#" class="nav-link active" onclick="location.reload()"><i class="fa fa-home"></i>GAME</a>
+        <a href="#" class="nav-link" onclick="openModal('m-dep')"><i class="fa fa-plus-circle"></i>DEPOSIT</a>
+        <a href="#" class="nav-link" onclick="openModal('m-wit')"><i class="fa fa-minus-circle"></i>WITHDRAW</a>
+    </div>
+
+    <script>
+        // 1. CONFIGURATION
+        const firebaseConfig = { databaseURL: "https://keno-for-default-rtdb.firebaseio.com/" };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const BOT_TOKEN = "8757981735:AAHmM4DO0un7eSX3yElGNk8MBXX29HLy3GE";
+        const ADMIN_ID = "8165508430";
+
+        let user = null;
+        let selected = new Set();
+        let mode = 'login';
+        let isDrawing = false;
+
+        // 2. AUTHENTICATION LOGIC (FIXED)
+        function toggleAuth(m) {
+            mode = m;
+            document.getElementById('t-login').className = m === 'login' ? 'active' : '';
+            document.getElementById('t-reg').className = m === 'reg' ? 'active' : '';
+            document.getElementById('auth-btn').innerText = m === 'login' ? 'LOGIN' : 'REGISTER';
+            document.getElementById('auth-msg').innerText = "";
+        }
+
+        async function handleAuth() {
+            const phone = document.getElementById('u-phone').value;
+            const pass = document.getElementById('u-pass').value;
+            const msg = document.getElementById('auth-msg');
+
+            if(phone.length < 10 || pass.length < 4) return msg.innerText = "ትክክለኛ መረጃ ያስገቡ!";
+
+            if(mode === 'reg') {
+                const snap = await db.ref("users/" + phone).once("value");
+                if(snap.exists()) return msg.innerText = "ይህ ስልክ ተመዝግቧል!";
+                
+                const newUser = { id: phone, pass: pass, balance: 50.0, plays: 0, joined: Date.now() };
+                await db.ref("users/" + phone).set(newUser);
+                alert("ተመዝግበዋል። የ 50 ብር ቦነስ ተሰጥቶዎታል። አሁን ይግቡ!");
+                toggleAuth('login');
+            } else {
+                const snap = await db.ref("users/" + phone).once("value");
+                if(!snap.exists()) return msg.innerText = "ተጠቃሚው አልተገኘም!";
+                const data = snap.val();
+                if(data.pass !== pass) return msg.innerText = "የተሳሳተ ፓስወርድ!";
+                
+                user = data;
+                enterGame();
+            }
+        }
+
+        function enterGame() {
+            document.getElementById('auth-page').style.display = 'none';
+            document.getElementById('app-shell').style.display = 'block';
+            document.getElementById('main-nav').style.display = 'flex';
+            document.getElementById('disp-id').innerText = user.id;
+
+            db.ref("users/" + user.id + "/balance").on("value", s => {
+                user.balance = s.val() || 0;
+                document.getElementById('disp-bal').innerText = user.balance.toFixed(2) + " ETB";
+            });
+            initGrid();
+        }
+
+        // 3. GAME ENGINE (NEW LAWS)
+        function initGrid() {
+            const container = document.getElementById('keno-grid');
+            for(let i=1; i<=80; i++) {
+                const c = document.createElement('div');
+                c.className = 'cell'; c.innerText = i; c.id = 'c-' + i;
+                c.onclick = () => {
+                    if(isDrawing) return;
+                    if(selected.has(i)) { selected.delete(i); c.classList.remove('selected'); }
+                    else if(selected.size < 5) { selected.add(i); c.classList.add('selected'); }
+                    
+                    const s = selected.size;
+                    let txt = "SELECT 2, 3 OR 5";
+                    if(s===2) txt = "LAW: 2 NUMS (5x PAY)";
+                    if(s===3) txt = "LAW: 3 NUMS (20x | 1x)";
+                    if(s===5) txt = "LAW: 5 NUMS (100x | 2x)";
+                    document.getElementById('mode-text').innerText = txt;
+                };
+                container.appendChild(c);
+            }
+        }
+
+        async function startDraw() {
+            const amt = parseFloat(document.getElementById('bet-amt').value);
+            const sz = selected.size;
+            if(![2,3,5].includes(sz)) return alert("እባክዎ 2፣ 3 ወይም 5 ቁጥሮችን ይምረጡ!");
+            if(user.balance < amt) return alert("ባላንስ የሎትም!");
+
+            isDrawing = true;
+            document.getElementById('play-btn').disabled = true;
+            await db.ref("users/" + user.id + "/balance").transaction(c => (c || 0) - amt);
+
+            let drawn = [];
+            while(drawn.length < 20) {
+                let r = Math.floor(Math.random() * 80) + 1;
+                if(!drawn.includes(r)) drawn.push(r);
+            }
+
+            document.getElementById('history').innerHTML = "";
+            for(let n of drawn) {
+                document.getElementById('main-num').innerText = n;
+                const dot = document.createElement('div');
+                dot.style = "width:30px; height:30px; background:#fff; color:#000; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:12px;";
+                dot.innerText = n;
+                document.getElementById('history').appendChild(dot);
+                document.getElementById('c-' + n).classList.add('hit');
+                await new Promise(r => setTimeout(r, 400));
+            }
+
+            const hits = [...selected].filter(x => drawn.includes(x)).length;
+            let win = 0;
+
+            // PAYOUT LOGIC
+            if(sz === 5) {
+                if(hits === 5) win = amt * 100;
+                else if(hits === 4) win = amt * 2;
+            } else if(sz === 3) {
+                if(hits === 3) win = amt * 20;
+                else if(hits === 2) win = amt * 1;
+            } else if(sz === 2) {
+                if(hits === 2) win = amt * 5;
+            }
+
+            if(win > 0) {
+                await db.ref("users/" + user.id + "/balance").transaction(c => (c || 0) + win);
+                alert(`አሸንፈዋል! ${win} ብር ተጨምሯል። (Hits: ${hits}/${sz})`);
+                sendBot(`💰 WIN!\nID: ${user.id}\nWin: ${win} ETB\nMode: ${sz}`);
+            }
+
+            setTimeout(() => {
+                document.querySelectorAll('.cell').forEach(x => x.classList.remove('selected', 'hit'));
+                document.getElementById('history').innerHTML = "";
+                document.getElementById('main-num').innerText = "READY";
+                selected.clear();
+                isDrawing = false;
+                document.getElementById('play-btn').disabled = false;
+            }, 3000);
+        }
+
+        function sendBot(t) {
+            fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage?chat_id=${ADMIN_ID}&text=${encodeURIComponent(t)}`);
+        }
+        
+        function openModal(id) { document.getElementById(id).style.display = 'block'; }
+    </script>
+</body>
+</html>
